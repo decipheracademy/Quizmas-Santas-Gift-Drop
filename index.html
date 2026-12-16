@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#061a3a">
+<title>Santa's Gift Drop · Quizmas</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/bungee-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<button class="mute" id="muteBtn" type="button" aria-label="Sound off">🔊</button>
+
+<!-- Loader -->
+<section class="screen active" id="loader" aria-label="Loading">
+  <div class="center-box">
+    <div class="bounce-gift" aria-hidden="true"><i class="lid"></i><i class="box"></i></div>
+    <h1 class="logo" aria-label="Quizmas"><span>Q</span><span>U</span><span>I</span><span>Z</span><span>M</span><span>A</span><span>S</span></h1>
+    <p class="sub">Santa's Gift Drop</p>
+    <div class="track"><div class="fill" id="loadFill"></div></div>
+    <p class="tip" id="loadTip">Santa is loading the sleigh…</p>
+  </div>
+</section>
+
+<!-- Who's playing -->
+<section class="screen" id="entry" aria-labelledby="entryTitle">
+  <form class="panel entry" id="entryForm" novalidate>
+    <p class="kicker">Quizmas Fun Games</p>
+    <h2 id="entryTitle">🎅 Santa's Gift Drop</h2>
+    <p class="muted">Catch as many gifts as you can in <b>30 seconds</b>, then open <b>one</b> gift box. It could hold a real prize! You can play <b>once</b>.</p>
+    <label for="playerName">Your full name</label>
+    <input id="playerName" autocomplete="name" maxlength="40" placeholder="e.g. Ada Okafor" required>
+    <span class="field-label" id="classLabel">Your class</span>
+    <div class="grade-picker" id="gradePicker" role="group" aria-labelledby="classLabel"></div>
+    <p class="err" id="entryError" role="alert"></p>
+    <button class="btn gold big" type="submit" id="entryBtn">Continue</button>
+  </form>
+</section>
+
+<!-- Already played / not on the list -->
+<section class="screen" id="blocked" aria-labelledby="blockTitle">
+  <div class="panel center">
+    <div class="big-ic" id="blockIcon" aria-hidden="true">🎄</div>
+    <h2 id="blockTitle">You have already played</h2>
+    <p class="muted" id="blockText"></p>
+    <div class="actions">
+      <button class="btn sky big" id="blockBoardBtn" type="button">🏆 See the scoreboard</button>
+      <button class="btn ghost" id="blockBackBtn" type="button">Not you? Go back</button>
+    </div>
+  </div>
+</section>
+
+<!-- How to play -->
+<section class="screen" id="howto" aria-labelledby="howTitle">
+  <div class="panel howto">
+    <p class="kicker" id="howWho"></p>
+    <h2 id="howTitle">How to play</h2>
+    <p class="muted"><span class="only-touch">Drag your finger left and right</span><span class="only-mouse">Move the mouse or use the ← → arrow keys</span> to move the basket.</p>
+    <ul class="legend">
+      <li><i class="ic g-red"></i><b>+10</b></li>
+      <li><i class="ic g-blue"></i><b>+20</b></li>
+      <li><i class="ic g-green"></i><b>+30</b></li>
+      <li><i class="ic g-gold"></i><b>+100</b><small>rare!</small></li>
+      <li><i class="ic snowball"></i><b class="bad">−20</b><small>avoid</small></li>
+      <li><i class="ic coal"></i><b class="bad">−50</b><small>avoid</small></li>
+      <li><i class="ic clock">⏱</i><b>+3 sec</b></li>
+      <li><i class="ic star">×2</i><b>Double</b><small>5 sec</small></li>
+    </ul>
+    <p class="tipline">🔥 Catch <b>5 gifts in a row</b> without snowballs or coal for a <b>×2 combo</b>. The last 10 seconds are <b>Santa's Rush!</b></p>
+    <p class="tipline">🎁 At the end, pick <b>one</b> of the gifts you caught to open. No gifts caught means no gift to open.</p>
+    <p class="err" id="startError" role="alert"></p>
+    <button class="btn gold big" id="readyBtn" type="button">I'm ready! 🎅</button>
+  </div>
+</section>
+
+<!-- The game -->
+<section class="screen" id="play" aria-label="Game">
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="pill"><span>Score</span><b id="hScore">0</b></div>
+    <div class="pill time" id="hTimeBox"><span>Time</span><b id="hTime">30</b></div>
+    <div class="pill"><span>Gifts</span><b id="hCaught">0</b></div>
+  </div>
+  <div class="boost" id="hBoost" aria-live="polite"></div>
+  <div class="count" id="countdown" aria-live="assertive"></div>
+  <div class="banner" id="banner"></div>
+</section>
+
+<!-- Pick one gift -->
+<section class="screen" id="shelf" aria-labelledby="shelfTitle">
+  <div class="shelf-wrap">
+    <p class="kicker">Time's up!</p>
+    <h2 id="shelfTitle">You caught 0 gifts!</h2>
+    <p class="muted" id="shelfSub">Tap <b>ONE</b> gift to open it.</p>
+    <div class="shelf" id="shelfGrid" role="group" aria-label="Your gifts"></div>
+    <p class="shelf-more" id="shelfMore"></p>
+  </div>
+</section>
+
+<!-- Opening and the result -->
+<section class="screen" id="reveal" aria-labelledby="revTitle">
+  <div class="reveal-wrap">
+    <div class="stage" id="stage" aria-hidden="true">
+      <div class="rays"></div>
+      <div class="big-gift" id="bigGift"><i class="lid"></i><i class="box"></i><i class="ribbon"></i></div>
+      <div class="prize-ic" id="prizeIc"></div>
+    </div>
+    <p class="opening" id="opening">Opening your gift…</p>
+    <div class="prize-card" id="prizeCard" hidden>
+      <p class="kicker" id="revKicker">Inside your gift…</p>
+      <h2 id="revTitle"></h2>
+      <p class="muted" id="revText"></p>
+      <div class="claim" id="claimBox" hidden>
+        <span>Your claim code</span>
+        <b id="claimCode"></b>
+        <small>Take a screenshot and show this code to your teacher to collect your prize.</small>
+      </div>
+      <div class="final">
+        <div><span>Final score</span><b id="finScore">0</b></div>
+        <div><span>Gifts caught</span><b id="finCaught">0</b></div>
+      </div>
+      <p class="save" id="saveNote">✓ Saved</p>
+      <button class="btn sky big" id="boardBtn" type="button">🏆 See the scoreboard</button>
+      <p class="thanks">Thanks for playing Santa's Gift Drop! 🎄</p>
+      <button class="btn ghost next" id="nextBtn" type="button">Sharing this device? Next student →</button>
+    </div>
+  </div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+</section>
+
+<!-- Saving / waiting overlay -->
+<div class="wait" id="wait" hidden role="status" aria-live="polite">
+  <div class="wait-box"><div class="spin"></div><p id="waitText">Saving… please don't close this page.</p></div>
+</div>
+
+<script src="js/config.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

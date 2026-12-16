@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Quizmas Scores Dashboard</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: "Baloo 2"; src: url(../fonts/baloo-2-latin-800-normal.woff2) format("woff2"); font-weight: 800; }
+@font-face { font-family: "Nunito"; src: url(../fonts/nunito-latin-400-normal.woff2) format("woff2"); font-weight: 400; }
+@font-face { font-family: "Nunito"; src: url(../fonts/nunito-latin-700-normal.woff2) format("woff2"); font-weight: 700; }
+/* Staff dashboard: calm, readable, Decipher blues. */
+:root { --navy: #0b2f6b; --deep: #061a3a; --sky: #4fc3f7; --bg: #f2f7fb; --card: #ffffff; --line: #d8e3ee; --ink: #10233f; --muted: #5b6f8a; --gold: #f6c453; --good: #148a5b; --practice: #8a6d1d; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.45 Nunito, system-ui, sans-serif; }
+header { background: linear-gradient(120deg, var(--deep), var(--navy)); color: #fff; padding: 18px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header .wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 0; }
+h1 { font: 800 1.6rem/1 "Baloo 2", sans-serif; margin: 0; }
+header p { margin: 2px 0 0; color: #bfe6ff; font-weight: 700; font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; }
+header .spacer { flex: 1; }
+button, select, input { font: inherit; }
+.btn { border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 700; cursor: pointer; background: var(--sky); color: var(--deep); }
+.btn.ghost { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+.btn.gold { background: var(--gold); color: #3b2500; }
+.btn:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+main { padding-block: 22px 40px; }
+.login { max-width: 380px; margin: 60px auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 26px; display: grid; gap: 10px; }
+.login h2 { margin: 0; font: 800 1.4rem "Baloo 2", sans-serif; }
+.login input { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); }
+.err { color: #b42318; font-weight: 700; min-height: 1.2em; margin: 0; }
+.note { background: #fff8e1; border: 1px solid #f1d58a; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-weight: 700; color: #6b5200; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.tile span { color: var(--muted); font-weight: 700; font-size: .85rem; }
+.tile b { display: block; font: 800 2rem/1.1 "Baloo 2", sans-serif; color: var(--navy); font-variant-numeric: tabular-nums; }
+.tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.tools input, .tools select { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; min-width: 0; }
+.tools input { flex: 1 1 220px; }
+.tools .right { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.tools .btn { background: var(--navy); color: #fff; }
+.table-box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.wrap { white-space: normal; min-width: 260px; }
+th { background: #eaf2f9; font-weight: 700; cursor: pointer; position: sticky; top: 0; user-select: none; }
+th[aria-sort="ascending"]::after { content: " ▲"; font-size: .7em; }
+th[aria-sort="descending"]::after { content: " ▼"; font-size: .7em; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .8rem; }
+.pill.official { background: #dcf5ea; color: var(--good); }
+.pill.practice { background: #fdf0cc; color: var(--practice); }
+.empty { padding: 40px; text-align: center; color: var(--muted); font-weight: 700; }
+.updated { color: var(--muted); font-size: .85rem; margin: 10px 2px 0; }
+.views { display: inline-flex; background: #e3ecf5; border-radius: 999px; padding: 4px; gap: 4px; margin-bottom: 16px; }
+.views button { border: 0; background: transparent; border-radius: 999px; padding: 9px 18px; font-weight: 800; color: var(--muted); cursor: pointer; }
+.views button[aria-selected="true"] { background: var(--navy); color: #fff; }
+.views button.fun[aria-selected="true"] { background: #c8102e; }
+.pill.best { background: #fde3e7; color: #a3162a; }
+.switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.sw-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; }
+.sw-card h3 { margin: 0; font: 800 1.15rem "Baloo 2", sans-serif; color: var(--navy); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.sw-card h3 a { font: 700 .8rem Nunito, sans-serif; color: var(--navy); }
+.sw-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; font-size: .92rem; }
+.sw-row small { display: block; color: var(--muted); font-weight: 700; font-size: .78rem; }
+.tog { position: relative; flex: none; width: 52px; height: 30px; border-radius: 999px; border: 0; background: #c7d3e0; cursor: pointer; transition: background .2s; }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.tog[aria-checked="true"] { background: var(--good); }
+.tog[aria-checked="true"]::after { transform: translateX(22px); }
+.tog:disabled { opacity: .5; cursor: wait; }
+.sec-title { font: 800 1.2rem "Baloo 2", sans-serif; color: var(--navy); margin: 4px 0 10px; }
+.sec-note { color: var(--muted); font-weight: 700; font-size: .85rem; margin: -6px 0 12px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, 1fr); gap: 8px; } .tile { padding: 10px 12px; } .tile b { font-size: 1.6rem; } .views { display: flex; } .views button { flex: 1; padding: 9px 10px; } .tools .right { margin-left: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div><p>Quizmas Season 3 · Game Hub</p><h1>Scores Dashboard</h1></div>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="refreshBtn" hidden>Refresh</button>
+    <button class="btn ghost" id="logoutBtn" hidden>Sign out</button>
+  </div>
+</header>
+<main class="wrap">
+  <form class="login" id="login">
+    <h2>Staff sign in</h2>
+    <label for="key">Dashboard password</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr"></p>
+    <button class="btn gold" type="submit">Open dashboard</button>
+  </form>
+
+  <section id="dash" hidden>
+    <div class="note" id="localNote" hidden>The score sheet isn't connected yet, so this shows only the results saved on this device. Add the Google Sheet link in js/config.js to see everyone's scores.</div>
+
+    <h2 class="sec-title">Scoreboards</h2>
+    <p class="sec-note">Students see these boards in the games (🏆 Scoreboard). Totals stay on "Results coming soon…" until you reveal them. <a href="../scoreboard/" target="_blank" rel="noopener" id="projLink">Open this game's projector view ↗</a></p>
+    <div class="note" id="oldScript" hidden>These switches need the new score sheet script (version 3). Paste the new Code.gs into Apps Script and deploy a new version.</div>
+    <div class="switches" id="switches"></div>
+
+    <h2 class="sec-title">All scores</h2>
+    <div class="views" role="tablist" aria-label="Which games">
+      <button role="tab" id="viewSkill" aria-selected="true">Skill games</button>
+      <button role="tab" id="viewFun" class="fun" aria-selected="false">Fun games</button>
+    </div>
+    <div class="tiles">
+      <div class="tile"><span>Students played</span><b id="tPlayers">0</b></div>
+      <div class="tile"><span>Average latest score</span><b id="tAvg">0</b></div>
+      <div class="tile"><span>Highest latest score</span><b id="tTop">0</b></div>
+      <div class="tile"><span>Rounds recorded</span><b id="tRows">0</b></div>
+    </div>
+    <div class="tools">
+      <input id="search" placeholder="Search name…" aria-label="Search name">
+      <select id="gameFilter" aria-label="Filter by game"><option value="">All games</option></select>
+      <select id="classFilter" aria-label="Filter by class"><option value="">All classes</option></select>
+      <select id="typeFilter" aria-label="Which scores to show">
+        <option value="latest">Latest score per student</option>
+        <option value="">Every round</option>
+      </select>
+      <div class="right">
+        <button class="btn" id="csvBtn">Export CSV</button>
+        <button class="btn" id="xlsxBtn">Export Excel</button>
+      </div>
+    </div>
+    <div class="table-box"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <p class="updated" id="updated"></p>
+  </section>
+</main>
+<script src="../js/config.js"></script>
+<script src="../vendor/xlsx.mini.min.js"></script>
+<script>
+const CFG = window.DR_CONFIG;
+const $ = (id) => document.getElementById(id);
+// Fun games are kept apart from the skill-based games.
+const FUN_GAMES = ["chain-reaction", "junkyard-orbit", "gift-drop"];
+const SKILL_HEADERS = ["Date & time", "Name", "Class", "Game", "Official?", "Attempt", "Score", "Max", "Level", "Breakdown", "Progress", "Time (sec)", "Device", "Strength", "To improve", "Game key", "Details"];
+const FUN_HEADERS = ["Date & time", "Name", "Class", "Game", "Play #", "Score", "Max", "Achievement", "Breakdown", "Highlights", "Time (sec)", "Device", "Track", "Game key", "Details"];
+const BOARDS = [
+  ["graphics", "Graphic Design", "Design Rescue + Pixel Panic"],
+  ["video", "Video Editing", "Timeline Rescue + Sound Sync"],
+  ["coding", "Coding", "Code Quest + Bug Busters"],
+  ["fun", "Fun Games", "Chain Reaction + Junkyard Orbit"],
+  ["gifts", "Santa's Gift Drop", "One play per student"],
+];
+const VIEWS = {
+  skill: { cols: ["Date & time", "Name", "Class", "Level band", "Game", "Round", "Score", "Level", "Breakdown", "Progress", "Time (sec)", "Device"] },
+  fun: { cols: ["Date & time", "Name", "Class", "Level band", "Game", "Round", "Score", "Achievement", "Breakdown", "Highlights", "Time (sec)", "Device"] },
+};
+const CLASS_ORDER = ["Basic 1", "Basic 2", "Basic 3", "Basic 4", "Basic 5", "Basic 6", "JSS 1", "JSS 2", "JSS 3", "SS 1", "SS 2", "SS 3"];
+const BAND_OF = (cls) => { const i = CLASS_ORDER.indexOf(cls); return i < 0 ? "–" : ["Starter", "Explorer", "Designer", "Pro"][Math.floor(i / 3)]; };
+let data = { skill: { headers: SKILL_HEADERS, rows: [] }, fun: { headers: FUN_HEADERS, rows: [] } };
+let settings = null;
+let view = String(CFG.CATEGORY || "").toLowerCase() === "entertainment" ? "fun" : "skill";
+let sortCol = "Score", sortDir = -1, keyCache = "";
+
+const isFunRecord = (r) => String(r.category || "").toLowerCase() === "entertainment" || FUN_GAMES.includes(r.game);
+function fromLocal() {
+  // Test mode (no sheet connected): read the scores waiting on this device, from every Quizmas game.
+  let q = [];
+  try {
+    for (let k = 0; k < localStorage.length; k++) {
+      const key = localStorage.key(k);
+      if (/_queue/.test(key)) q = q.concat(JSON.parse(localStorage.getItem(key) || "[]"));
+    }
+  } catch { q = []; }
+  const det = (r) => JSON.stringify({ grade: r.grade, gradeNumber: r.gradeNumber, band: r.band });
+  data.skill = { headers: SKILL_HEADERS, rows: [] };
+  data.fun = { headers: FUN_HEADERS, rows: [] };
+  data.skill.rows = q.filter((r) => !isFunRecord(r)).map((r) => [r.timestamp, r.name, r.grade || "", r.gameName, "", r.attempt, r.score, r.maxScore, r.level, r.breakdown || "", r.progress || "", r.totalSeconds, r.device, r.strength, r.improve, r.game, det(r)]);
+  data.fun.rows = q.filter(isFunRecord).map((r) => [r.timestamp, r.name, r.grade || "", r.gameName, r.attempt, r.score, r.maxScore, r.level, r.breakdown, r.progress, r.totalSeconds, r.device, r.track || "", r.game, det(r)]);
+}
+
+// Every row gets a clear Class, Level band and Round, whatever version of the sheet it came from.
+function tidy(set, roundCol) {
+  const h = set.headers;
+  const iD = h.indexOf("Details"), iC = h.indexOf("Class"), iR = h.indexOf(roundCol), iB = h.indexOf("Breakdown");
+  set.headers = [...h, "Level band", "Round"];
+  set.rows = set.rows.map((r) => {
+    let d = {};
+    try { d = JSON.parse(r[iD] || "{}"); } catch { d = {}; }
+    let cls = d.grade || (iC >= 0 && CLASS_ORDER.includes(String(r[iC])) ? String(r[iC]) : "");
+    if (!cls) { const m = String(r[iB] || "").match(/^((?:Basic|JSS|SS) \d)/); if (m) cls = m[1]; }
+    const out = [...r];
+    if (iC >= 0) out[iC] = cls || "–";
+    return [...out, d.band || BAND_OF(cls), iR >= 0 ? r[iR] : ""];
+  });
+  if (iC < 0) { set.headers.push("Class"); set.rows = set.rows.map((r) => [...r, "–"]); }
+}
+
+async function load(key) {
+  if (!CFG.SHEETS_URL) {
+    $("localNote").hidden = false;
+    fromLocal();
+  } else {
+    const res = await fetch(`${CFG.SHEETS_URL}?key=${encodeURIComponent(key)}&t=${Date.now()}`);
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error || "Could not load scores");
+    const fix = (hs) => hs.map((x) => (x === "Quizmas ID" ? "Class" : x));
+    if (d.fun) {
+      data.skill = { headers: fix(d.headers), rows: d.rows };
+      data.fun = { headers: fix(d.fun.headers), rows: d.fun.rows };
+    } else {
+      const k = d.headers.indexOf("Game key");
+      data.skill = { headers: fix(d.headers), rows: d.rows.filter((r) => !FUN_GAMES.includes(r[k])) };
+      data.fun = { headers: fix(d.headers), rows: d.rows.filter((r) => FUN_GAMES.includes(r[k])) };
+    }
+    settings = d.settings || null;
+  }
+  tidy(data.skill, "Attempt");
+  tidy(data.fun, data.fun.headers.includes("Play #") ? "Play #" : "Attempt");
+  return true;
+}
+
+const H = () => data[view].headers;
+const idx = (name) => H().indexOf(name);
+const num = (v) => Number(v) || 0;
+const who = (r) => String(r[idx("Name")]).trim().replace(/\s+/g, " ").toUpperCase() + "|" + String(r[idx("Class")]).toUpperCase();
+function latestPerStudent(rows) {
+  // one row per student (name + class) per game: the round that arrived last
+  const last = new Map();
+  for (const r of rows) last.set(who(r) + "#" + r[idx("Game")], r);
+  return [...last.values()];
+}
+function filtered() {
+  const q = $("search").value.trim().toLowerCase();
+  const g = $("gameFilter").value, t = $("typeFilter").value, c = $("classFilter").value;
+  let rows = data[view].rows;
+  if (t === "latest") rows = latestPerStudent(rows);
+  return rows.filter((r) => (!q || String(r[idx("Name")]).toLowerCase().includes(q)) && (!g || r[idx("Game")] === g) && (!c || r[idx("Class")] === c));
+}
+function fmtDate(v) {
+  const d = new Date(v);
+  return isNaN(d) ? String(v) : d.toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function setView(v) {
+  view = v;
+  $("viewSkill").setAttribute("aria-selected", v === "skill");
+  $("viewFun").setAttribute("aria-selected", v === "fun");
+  $("gameFilter").value = "";
+  sortCol = "Score"; sortDir = -1;
+  render();
+}
+
+// ---------------------------------------------------------------- scoreboard switches
+function renderSwitches() {
+  $("oldScript").hidden = !!settings || !CFG.SHEETS_URL;
+  const S = settings || {};
+  $("switches").innerHTML = BOARDS.map(([k, name, games]) => `
+    <div class="sw-card">
+      <h3>${name}</h3>
+      <div class="sw-row"><span>Scoreboard<small>${games}</small></span>
+        <button class="tog" role="switch" data-name="show_${k}" aria-checked="${S["show_" + k] !== false}" aria-label="${name} scoreboard shown" ${settings ? "" : "disabled"}></button></div>
+      ${k === "gifts" ? `<div class="sw-row"><span>Prize-giving<small>${S.pause_gifts ? "Paused: gift boxes give points or empty boxes only" : "On: real prizes can be won (Prize Stock tab)"}</small></span>
+        <button class="tog" role="switch" data-name="pause_gifts" data-invert="1" aria-checked="${!S.pause_gifts}" aria-label="Prize-giving on" ${settings ? "" : "disabled"}></button></div>`
+      : `<div class="sw-row"><span>${name} Total<small>${S["total_" + k] ? "Revealed to students" : "Shows “Results coming soon…”"}</small></span>
+        <button class="tog" role="switch" data-name="total_${k}" aria-checked="${!!S["total_" + k]}" aria-label="Reveal ${name} Total" ${settings ? "" : "disabled"}></button></div>`}
+    </div>`).join("");
+  $("switches").querySelectorAll(".tog").forEach((b) => b.addEventListener("click", () => flip(b)));
+}
+async function flip(b) {
+  const name = b.dataset.name, turnOn = b.getAttribute("aria-checked") !== "true";
+  const on = b.dataset.invert ? !turnOn : turnOn; // "Prize-giving on" means pause_gifts = 0
+  b.disabled = true;
+  try {
+    const res = await fetch(`${CFG.SHEETS_URL}?key=${encodeURIComponent(keyCache)}&action=set&name=${name}&value=${on ? 1 : 0}&t=${Date.now()}`);
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error);
+    settings = d.settings;
+  } catch { alertLine("Couldn't change that switch. Check the internet connection and try again."); }
+  renderSwitches();
+}
+function alertLine(t) { $("updated").textContent = t; }
+
+function render() {
+  renderSwitches();
+  const all = data[view].rows;
+  const V = VIEWS[view];
+  const games = [...new Set(all.map((r) => r[idx("Game")]))].filter(Boolean);
+  const gf = $("gameFilter"), cur = gf.value;
+  gf.innerHTML = `<option value="">All games</option>` + games.map((g) => `<option${g === cur ? " selected" : ""}>${esc(g)}</option>`).join("");
+  const cf = $("classFilter"), cc = cf.value;
+  const present = new Set(all.map((r) => r[idx("Class")]));
+  cf.innerHTML = `<option value="">All classes</option>` + CLASS_ORDER.filter((x) => present.has(x)).map((x) => `<option${x === cc ? " selected" : ""}>${x}</option>`).join("") + (present.has("–") ? `<option value="–"${cc === "–" ? " selected" : ""}>No class (older rows)</option>` : "");
+  const latest = latestPerStudent(all);
+  const scores = latest.map((r) => num(r[idx("Score")]));
+  $("tPlayers").textContent = new Set(all.map(who)).size;
+  $("tAvg").textContent = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+  $("tTop").textContent = scores.length ? Math.max(...scores) : 0;
+  $("tRows").textContent = all.length;
+
+  const rows = filtered().sort((a, b) => {
+    const x = a[idx(sortCol)], y = b[idx(sortCol)];
+    return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y))) * sortDir;
+  });
+  const COLS = V.cols.filter((c) => idx(c) >= 0);
+  $("tbl").tHead.innerHTML = "<tr>" + COLS.map((c) => `<th scope="col" ${c === sortCol ? `aria-sort="${sortDir > 0 ? "ascending" : "descending"}"` : ""} data-c="${c}">${c}</th>`).join("") + "</tr>";
+  $("tbl").tBodies[0].innerHTML = rows.length ? rows.map((r) => "<tr>" + COLS.map((c) => {
+    const v = r[idx(c)];
+    if (c === "Date & time") return `<td>${fmtDate(v)}</td>`;
+    if (c === "Breakdown" || c === "Highlights") return `<td class="wrap">${esc(v)}</td>`;
+    const isNum = typeof v === "number";
+    return `<td class="${isNum ? "num" : ""}">${esc(v)}</td>`;
+  }).join("") + "</tr>").join("") : `<tr><td class="empty" colspan="${COLS.length}">No scores match yet.</td></tr>`;
+  $("tbl").tHead.querySelectorAll("th").forEach((th) => th.addEventListener("click", () => {
+    const c = th.dataset.c;
+    sortDir = c === sortCol ? -sortDir : (c === "Name" || c === "Game" || c === "Class" ? 1 : -1);
+    sortCol = c;
+    render();
+  }));
+  $("updated").textContent = `Showing ${rows.length} of ${all.length} · updated ${new Date().toLocaleTimeString("en-GB")}`;
+}
+
+// Exports leave out the staff-only "Official?" column and the raw details.
+function exportRows() {
+  const cols = H().filter((c) => !["Official?", "Details", "Attempt", "Play #", "Game key"].includes(c));
+  return [cols, ...filtered().map((r) => cols.map((c) => r[idx(c)]))];
+}
+function stamp() { return new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"); }
+const fileName = () => `quizmas-${view === "fun" ? "fun-" : ""}scores-${stamp()}`;
+$("csvBtn").addEventListener("click", () => {
+  const csv = exportRows().map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `${fileName()}.csv`;
+  a.click();
+});
+$("xlsxBtn").addEventListener("click", () => {
+  const rows = exportRows();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"] = rows[0].map((h) => ({ wch: Math.max(10, h.length + 2) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, view === "fun" ? "Fun Scores" : "Scores");
+  XLSX.writeFile(wb, `${fileName()}.xlsx`);
+});
+["search", "gameFilter", "typeFilter", "classFilter"].forEach((id) => $(id).addEventListener("input", render));
+$("viewSkill").addEventListener("click", () => setView("skill"));
+$("viewFun").addEventListener("click", () => setView("fun"));
+
+async function open(key) {
+  try {
+    $("loginErr").textContent = "Loading…";
+    await load(key);
+    keyCache = key;
+    try { sessionStorage.setItem("qz_dash_key", key); } catch { /* ignore */ }
+    $("login").hidden = true;
+    $("dash").hidden = false;
+    $("refreshBtn").hidden = $("logoutBtn").hidden = false;
+    setView(view);
+  } catch (e) {
+    $("loginErr").textContent = e.message === "Wrong password" ? "That password isn't right." : "Couldn't reach the score sheet. Check the internet connection.";
+  }
+}
+$("login").addEventListener("submit", (e) => { e.preventDefault(); open($("key").value.trim()); });
+$("refreshBtn").addEventListener("click", () => open(keyCache));
+$("logoutBtn").addEventListener("click", () => { try { sessionStorage.removeItem("qz_dash_key"); } catch { /* ignore */ } location.reload(); });
+setInterval(() => { if (keyCache && !document.hidden) load(keyCache).then(render).catch(() => {}); }, 30000);
+let saved = null;
+try { saved = sessionStorage.getItem("qz_dash_key"); } catch { /* ignore */ }
+if (saved) open(saved);
+</script>
+</body>
+</html>
