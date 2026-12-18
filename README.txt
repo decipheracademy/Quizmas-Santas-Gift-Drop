@@ -14,7 +14,7 @@ HOW IT WORKS
   with the score so far.
 - Shared computers: after a student finishes, tap "Sharing this device? Next student".
 
-NEEDS Code.gs VERSION 3.3 in the Google Sheet (Deploy → Manage deployments → Edit → New version).
+NEEDS Code.gs VERSION 3.4 in the Google Sheet (Deploy → Manage deployments → Edit → New version).
 
 TABS IN THE GOOGLE SHEET (created automatically the first time someone plays)
 - Prize Stock: change Quantity and Chance (%) at any time. Chances should add up to 100.

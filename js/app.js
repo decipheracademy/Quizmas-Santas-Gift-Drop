@@ -8,7 +8,8 @@ import { sfx } from "./sfx.js";
 
 const CFG = window.GD_CONFIG;
 const $ = (id) => document.getElementById(id);
-const PLAY_KEY = "gd_play";
+// ROUND (in config.js) is part of the key: raising it clears every device's "already played" screen.
+const PLAY_KEY = "gd_play_r" + (CFG.ROUND || 1);
 const store = {
   get() { try { return JSON.parse(localStorage.getItem(PLAY_KEY) || "null"); } catch { return null; } },
   set(v) { try { localStorage.setItem(PLAY_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } },
